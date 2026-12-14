@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { Mail, ShieldCheck, X } from 'lucide-react';
-import { Language, UserProfile, UserRole } from '../types/africano';
-import { t } from '../data/i18n';
+import { Coins, Mail, ShieldCheck, Ticket, Wallet, X } from 'lucide-react';
+import { CurrencyCode, Language, UserProfile, UserRole } from '../types/africano';
+import { formatCurrency, t } from '../data/i18n';
 import { authenticateWithPi, isPiBrowserAvailable } from '../services/piNetwork';
 
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   lang: Language;
+  currency?: CurrencyCode;
+  walletCreditEgp?: number;
+  rewardPoints?: number;
+  discountCodes?: string[];
   currentUser: UserProfile | null;
   onLogin: (user: UserProfile) => void;
   onLogout: () => void;
@@ -17,6 +21,10 @@ export function AuthModal({
   open,
   onClose,
   lang,
+  currency = 'EGP',
+  walletCreditEgp = 0,
+  rewardPoints = 0,
+  discountCodes = [],
   currentUser,
   onLogin,
   onLogout,
@@ -134,6 +142,37 @@ export function AuthModal({
                 {currentUser.email} · {currentUser.city}
               </p>
             </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 bg-white dark:bg-[#0D1311] space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+                  <Wallet className="w-3.5 h-3.5 text-[#0B6E4F]" />
+                  <span>{lang === 'ar' ? 'رصيد الاستبدال' : 'Trade-In Wallet'}</span>
+                </div>
+                <p className="text-sm font-extrabold font-mono-num text-[#0B6E4F] dark:text-emerald-400">
+                  {formatCurrency(walletCreditEgp, currency, lang)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 bg-white dark:bg-[#0D1311] space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+                  <Coins className="w-3.5 h-3.5 text-[#F4B942]" />
+                  <span>{lang === 'ar' ? 'نقاط التدوير' : 'Reward Points'}</span>
+                </div>
+                <p className="text-sm font-extrabold font-mono-num text-neutral-900 dark:text-white">
+                  {rewardPoints.toLocaleString()} pts
+                </p>
+              </div>
+            </div>
+
+            {discountCodes.length > 0 && (
+              <div className="rounded-xl border border-[#F4B942]/40 bg-[#F4B942]/10 p-3 flex items-center justify-between text-xs">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <Ticket className="w-3.5 h-3.5 text-amber-600 dark:text-[#F4B942]" />
+                  {lang === 'ar' ? 'أكواد الخصم:' : 'Discount Codes:'}
+                </span>
+                <span className="font-mono-num font-bold">{discountCodes.join(', ')}</span>
+              </div>
+            )}
 
             <button
               type="button"

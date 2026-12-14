@@ -6,6 +6,9 @@ import {
   Globe,
   CheckCircle2,
   Plus,
+  Users,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   CompatibilityModel,
@@ -30,6 +33,7 @@ interface AdminPanelProps {
   onAddCompatibilityModel: (model: CompatibilityModel) => void;
   onAddStolenSerial: (serial: string) => void;
   onUpdateMarketAvg: (listingId: string, newAvgEgp: number) => void;
+  onToggleListingApproval: (listingId: string) => void;
 }
 
 export function AdminPanel({
@@ -45,8 +49,9 @@ export function AdminPanel({
   onAddCompatibilityModel,
   onAddStolenSerial,
   onUpdateMarketAvg,
+  onToggleListingApproval,
 }: AdminPanelProps) {
-  const [section, setSection] = useState<'disputes' | 'compat' | 'prices' | 'domains'>('disputes');
+  const [section, setSection] = useState<'disputes' | 'listings' | 'compat' | 'prices' | 'domains'>('disputes');
 
   // Compatibility form
   const [brand, setBrand] = useState('HP');
@@ -148,6 +153,7 @@ export function AdminPanel({
           {(
             [
               ['disputes', lang === 'ar' ? 'النزاعات والبلاغات' : 'Disputes & Reports'],
+              ['listings', lang === 'ar' ? 'الإعلانات والمستخدمون' : 'Listings & Users'],
               ['compat', lang === 'ar' ? 'قاعدة التوافق' : 'Compatibility DB'],
               ['prices', lang === 'ar' ? 'أسعار السوق' : 'Price Benchmarks'],
               ['domains', lang === 'ar' ? 'الدومين وبوابة الدفع' : 'Domains & Pay Portal'],
@@ -294,6 +300,114 @@ export function AdminPanel({
               <p className="text-[11px] font-mono-num text-neutral-500">
                 {stolenRegistry.join(' · ')}
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {section === 'listings' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#131A18] p-5 space-y-4">
+            <h3 className="text-sm font-bold">
+              {lang === 'ar'
+                ? 'مراجعة واعتماد الإعلانات'
+                : 'Listings Moderation & Approval'}
+            </h3>
+            <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              {listings.map((item) => {
+                const isApproved = item.approved !== false;
+                return (
+                  <div
+                    key={item.id}
+                    className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-0.5 max-w-sm">
+                      <p className="font-bold text-neutral-900 dark:text-neutral-100">
+                        {lang === 'ar' ? item.titleAr : item.titleEn}
+                      </p>
+                      <p className="font-mono-num text-neutral-500">
+                        {item.passport.passportId} · {item.passport.serialNumber} ·{' '}
+                        {formatCurrency(item.priceEgp, currency, lang)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onToggleListingApproval(item.id)}
+                      className={`min-h-[38px] px-3 rounded-xl font-semibold flex items-center gap-1.5 border ${
+                        isApproved
+                          ? 'border-emerald-200 dark:border-emerald-900 text-[#0B6E4F] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30'
+                          : 'border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30'
+                      }`}
+                    >
+                      {isApproved ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      <span>
+                        {isApproved
+                          ? lang === 'ar'
+                            ? 'مفعّل (اضغط للإخفاء)'
+                            : 'Active (Hide)'
+                          : lang === 'ar'
+                            ? 'مخفي (اضغط للتفعيل)'
+                            : 'Hidden (Approve)'}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#131A18] p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#0B6E4F] dark:text-emerald-400" />
+              <h3 className="text-sm font-bold">
+                {lang === 'ar' ? 'المتاجر والبائعون الموثقون' : 'Sellers & Verified Shops'}
+              </h3>
+            </div>
+            <div className="space-y-2.5">
+              {Array.from(
+                new Map(
+                  listings.map((l) => [
+                    l.sellerId,
+                    {
+                      id: l.sellerId,
+                      name: lang === 'ar' ? l.sellerNameAr : l.sellerNameEn,
+                      verified: l.sellerVerifiedShop,
+                      rating: l.sellerRating,
+                      sales: l.sellerSalesCount,
+                    },
+                  ])
+                ).values()
+              ).map((seller) => (
+                <div
+                  key={seller.id}
+                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 flex items-center justify-between text-xs"
+                >
+                  <div>
+                    <p className="font-bold text-neutral-900 dark:text-neutral-100">
+                      {seller.name}
+                    </p>
+                    <p className="text-neutral-500 font-mono-num">
+                      ★ {seller.rating} · {seller.sales}{' '}
+                      {lang === 'ar' ? 'عملية' : 'sales'}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-lg font-semibold ${
+                      seller.verified
+                        ? 'bg-[#0B6E4F]/10 text-[#0B6E4F] dark:text-emerald-400'
+                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                    }`}
+                  >
+                    {seller.verified
+                      ? lang === 'ar'
+                        ? 'متجر موثق'
+                        : 'Verified Shop'
+                      : lang === 'ar'
+                        ? 'فردي'
+                        : 'Individual'}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

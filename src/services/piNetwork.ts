@@ -35,6 +35,7 @@ declare global {
 }
 
 let sdkInitialized = false;
+let piAuthenticated = false;
 
 export function isPiBrowserAvailable(): boolean {
   if (typeof window === 'undefined') return false;
@@ -65,6 +66,7 @@ export async function authenticateWithPi(sandbox = true): Promise<PiAuthUser> {
       // Incomplete payment callback handled by server if needed
     }
   );
+  piAuthenticated = true;
   await fetch('/api/pi/auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -82,14 +84,22 @@ export async function authenticateWithPi(sandbox = true): Promise<PiAuthUser> {
   };
 }
 
-export function createPiEscrowPayment(params: {
+export async function createPiEscrowPayment(params: {
   amountPi: number;
   memo: string;
   metadata: Record<string, unknown>;
   sandbox?: boolean;
 }): Promise<{ paymentId: string; txid: string }> {
+  const sandbox = params.sandbox ?? true;
+  if (!initPiSdk(sandbox) || !window.Pi) {
+    throw new Error('Pi Browser SDK not initialized');
+  }
+  if (!piAuthenticated) {
+    await authenticateWithPi(sandbox);
+  }
+
   return new Promise((resolve, reject) => {
-    if (!initPiSdk(params.sandbox ?? true) || !window.Pi) {
+    if (!window.Pi) {
       reject(new Error('Pi Browser SDK not initialized'));
       return;
     }

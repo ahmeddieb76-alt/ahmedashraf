@@ -135,6 +135,8 @@ export default function App() {
   // Filters & search
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category>('all');
+  const [selectedBrand, setSelectedBrand] = useState<string>('all');
+  const [maxPriceEgp, setMaxPriceEgp] = useState<number>(0);
   const [selectedCondition, setSelectedCondition] = useState<'all' | Condition>('all');
   const [onlyTechVerified, setOnlyTechVerified] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -241,11 +243,22 @@ export default function App() {
     localStorage.setItem('africano_stolen_registry', JSON.stringify(stolenRegistry));
   }, [stolenRegistry]);
 
+  const availableBrands = useMemo(
+    () => Array.from(new Set(listings.map((l) => l.brand))).sort(),
+    [listings]
+  );
+
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = listings.filter((item) => {
       if (item.approved === false) return false;
       if (selectedCategory !== 'all' && item.category !== selectedCategory) {
+        return false;
+      }
+      if (selectedBrand !== 'all' && item.brand !== selectedBrand) {
+        return false;
+      }
+      if (maxPriceEgp > 0 && item.priceEgp > maxPriceEgp) {
         return false;
       }
       if (selectedCondition !== 'all' && item.condition !== selectedCondition) {
@@ -292,6 +305,8 @@ export default function App() {
     listings,
     searchQuery,
     selectedCategory,
+    selectedBrand,
+    maxPriceEgp,
     selectedCondition,
     onlyTechVerified,
     onlyFavorites,
@@ -676,6 +691,36 @@ export default function App() {
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <select
+                    value={selectedBrand}
+                    onChange={(e) => setSelectedBrand(e.target.value)}
+                    aria-label="Brand"
+                    className="min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#131A18] px-3 text-xs font-semibold"
+                  >
+                    <option value="all">
+                      {lang === 'ar' ? 'كل الماركات' : lang === 'fr' ? 'Toutes marques' : 'All Brands'}
+                    </option>
+                    {availableBrands.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={maxPriceEgp}
+                    onChange={(e) => setMaxPriceEgp(Number(e.target.value))}
+                    aria-label="Max Price"
+                    className="min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#131A18] px-3 text-xs font-mono-num font-semibold"
+                  >
+                    <option value={0}>
+                      {lang === 'ar' ? 'كل الأسعار' : lang === 'fr' ? 'Tous prix' : 'Any Price'}
+                    </option>
+                    <option value={10000}>≤ {formatCurrency(10000, currency, lang)}</option>
+                    <option value={35000}>≤ {formatCurrency(35000, currency, lang)}</option>
+                    <option value={60000}>≤ {formatCurrency(60000, currency, lang)}</option>
+                  </select>
+
+                  <select
                     value={selectedCondition}
                     onChange={(e) =>
                       setSelectedCondition(e.target.value as 'all' | Condition)
@@ -768,6 +813,8 @@ export default function App() {
                     onClick={() => {
                       setSearchQuery('');
                       setSelectedCategory('all');
+                      setSelectedBrand('all');
+                      setMaxPriceEgp(0);
                       setSelectedCondition('all');
                       setOnlyTechVerified(false);
                       setOnlyFavorites(false);
@@ -1044,6 +1091,15 @@ export default function App() {
               setListings((prev) =>
                 prev.map((l) =>
                   l.id === listingId ? { ...l, marketAvgEgp: newAvgEgp } : l
+                )
+              )
+            }
+            onToggleListingApproval={(listingId) =>
+              setListings((prev) =>
+                prev.map((l) =>
+                  l.id === listingId
+                    ? { ...l, approved: l.approved === false ? true : false }
+                    : l
                 )
               )
             }
@@ -1329,6 +1385,10 @@ export default function App() {
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         lang={lang}
+        currency={currency}
+        walletCreditEgp={walletCreditEgp}
+        rewardPoints={rewardPoints}
+        discountCodes={discountCodes}
         currentUser={currentUser}
         onLogin={setCurrentUser}
         onLogout={() => setCurrentUser(null)}

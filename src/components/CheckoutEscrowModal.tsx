@@ -36,6 +36,7 @@ export function CheckoutEscrowModal({
   const [accountInput, setAccountInput] = useState('01012345678');
   const [applyCredit, setApplyCredit] = useState(walletCreditEgp > 0);
   const [submitting, setSubmitting] = useState(false);
+  const [payError, setPayError] = useState('');
 
   if (!listing) return null;
 
@@ -49,34 +50,52 @@ export function CheckoutEscrowModal({
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPayError('');
     setSubmitting(true);
-    const result = await executeSimulatedEscrowPayment(
-      selectedProvider,
-      totalEgp,
-      accountInput
-    );
-    setSubmitting(false);
+    try {
+      const result = await executeSimulatedEscrowPayment(
+        selectedProvider,
+        totalEgp,
+        accountInput
+      );
 
-    if (result.success) {
-      const newOrder: Order = {
-        id: `ORD-2026-${Math.floor(100 + Math.random() * 899)}`,
-        listingId: listing.id,
-        listingTitleAr: listing.titleAr,
-        listingTitleEn: listing.titleEn,
-        imageUrl: listing.imageUrl,
-        sellerNameAr: listing.sellerNameAr,
-        sellerNameEn: listing.sellerNameEn,
-        amountEgp: listing.priceEgp,
-        escrowFeeEgp,
-        tradeInDiscountEgp: usedCredit,
-        paymentMethod: selectedProvider,
-        paymentRef: result.reference,
-        status: 'inspection_window',
-        inspectionEndsAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date().toISOString(),
-      };
-      onOrderCreated(newOrder, usedCredit);
-      onClose();
+      if (result.success) {
+        const newOrder: Order = {
+          id: `ORD-2026-${Math.floor(100 + Math.random() * 899)}`,
+          listingId: listing.id,
+          listingTitleAr: listing.titleAr,
+          listingTitleEn: listing.titleEn,
+          imageUrl: listing.imageUrl,
+          sellerNameAr: listing.sellerNameAr,
+          sellerNameEn: listing.sellerNameEn,
+          amountEgp: listing.priceEgp,
+          escrowFeeEgp,
+          tradeInDiscountEgp: usedCredit,
+          paymentMethod: selectedProvider,
+          paymentRef: result.reference,
+          status: 'inspection_window',
+          inspectionEndsAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date().toISOString(),
+        };
+        onOrderCreated(newOrder, usedCredit);
+        onClose();
+      } else {
+        setPayError(
+          lang === 'ar'
+            ? 'لم تكتمل عملية الدفع — يرجى المحاولة مرة أخرى.'
+            : 'Payment did not complete — please try again.'
+        );
+      }
+    } catch (err) {
+      setPayError(
+        err instanceof Error
+          ? err.message
+          : lang === 'ar'
+            ? 'حدث خطأ أثناء تنفيذ الدفع'
+            : 'Payment failed'
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -211,6 +230,12 @@ export function CheckoutEscrowModal({
               </span>
             </div>
           </div>
+
+          {payError && (
+            <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-400">
+              {payError}
+            </div>
+          )}
 
           <button
             type="submit"

@@ -1,0 +1,11 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/((?!validation-key\\.txt|api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

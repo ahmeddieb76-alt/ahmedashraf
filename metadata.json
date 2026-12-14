@@ -1,0 +1,8 @@
+{
+  "name": "Africano Shop",
+  "description": "Trust-first marketplace for new and used electronics with verified Device Passports, QR diagnostics, Fair Price Meter, and Escrow protection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
